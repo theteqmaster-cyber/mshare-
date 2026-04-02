@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+build/
+dist/
+deb_structure/
+mshare.AppDir/
+mshare_uploads/
+appimagetool
+test_file.txt
+*.deb
+*.AppImage

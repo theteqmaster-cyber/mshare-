@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=mshare
+Comment=Local WiFi File Sharing
+Exec=mshare
+Icon=/usr/share/pixmaps/mshare.png
+Type=Application
+Categories=Network;FileTransfer;
+Terminal=false
+StartupNotify=true
