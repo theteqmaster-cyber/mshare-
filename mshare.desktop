@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=mshare
 Comment=Local WiFi File Sharing
-Exec=mshare
-Icon=/usr/share/pixmaps/mshare.png
+Exec=/home/mphatic/Desktop/mshare-/run.sh
+Icon=/home/mphatic/Desktop/mshare-/icon.png
 Type=Application
 Categories=Network;FileTransfer;
 Terminal=false

@@ -1,3 +1,4 @@
+m_shared/
 .venv/
 __pycache__/
 build/

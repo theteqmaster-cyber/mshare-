@@ -7,10 +7,10 @@ def main():
     # Ensure current directory is the project directory
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     
-    # Create upload directory
-    upload_dir = os.path.join(os.getcwd(), 'mshare_uploads')
-    if not os.path.exists(upload_dir):
-        os.makedirs(upload_dir)
+    # Create shared directory
+    shared_dir = os.path.join(os.getcwd(), 'm_shared')
+    if not os.path.exists(shared_dir):
+        os.makedirs(shared_dir)
         
     app = QApplication(sys.argv)
     app.setApplicationName("mshare")

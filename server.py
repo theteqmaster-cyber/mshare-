@@ -1,6 +1,7 @@
 import os
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
+from PIL import Image
 import logging
 
 # Disable default flask logging to keep console clean
@@ -21,13 +22,13 @@ def get_resource_path(relative_path):
 # Configure Flask with the correct template folder
 app = Flask(__name__, template_folder=get_resource_path('templates'))
 
-# Configure upload folder
-UPLOAD_FOLDER = os.path.join(os.getcwd(), 'mshare_uploads')
+# Configure shared folder
+UPLOAD_FOLDER = os.path.join(os.getcwd(), 'm_shared')
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB limit
+app.config['MAX_CONTENT_LENGTH'] = 1000 * 1024 * 1024  # 1GB limit
 
 from werkzeug.serving import make_server
 import threading
@@ -35,6 +36,54 @@ import threading
 @app.route('/')
 def index():
     return render_template('index.html')
+
+@app.route('/list-files')
+def list_files():
+    files = []
+    if os.path.exists(app.config['UPLOAD_FOLDER']):
+        for filename in os.listdir(app.config['UPLOAD_FOLDER']):
+            path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            if os.path.isfile(path):
+                files.append({
+                    'name': filename,
+                    'size': os.path.getsize(path),
+                    'time': os.path.getmtime(path)
+                })
+        # Sort by most recent
+        files.sort(key=lambda x: x['time'], reverse=True)
+    return jsonify(files)
+
+@app.route('/download/<path:filename>')
+def download_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
+
+@app.route('/thumbnail/<path:filename>')
+def get_thumbnail(filename):
+    thumb_dir = os.path.join(app.config['UPLOAD_FOLDER'], '.thumbnails')
+    if not os.path.exists(thumb_dir):
+        os.makedirs(thumb_dir, exist_ok=True)
+        
+    source_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(source_path):
+        return jsonify({'error': 'File not found'}), 404
+        
+    thumb_path = os.path.join(thumb_dir, filename)
+    
+    # If thumbnail exists and is newer than source, serve it
+    if os.path.exists(thumb_path) and os.path.getmtime(thumb_path) >= os.path.getmtime(source_path):
+        return send_from_directory(thumb_dir, filename)
+        
+    # Generate thumbnail
+    try:
+        with Image.open(source_path) as img:
+            # Convert to RGB if necessary (e.g. for RGBA/CMYK PNGs)
+            if img.mode != 'RGB':
+                img = img.convert('RGB')
+            img.thumbnail((200, 200))
+            img.save(thumb_path, "JPEG", quality=85)
+        return send_from_directory(thumb_dir, filename)
+    except Exception:
+        return jsonify({'error': 'Cannot generate thumbnail'}), 404
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
