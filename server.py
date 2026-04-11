@@ -33,6 +33,31 @@ app.config['MAX_CONTENT_LENGTH'] = 1000 * 1024 * 1024  # 1GB limit
 from werkzeug.serving import make_server
 import threading
 
+@app.route('/mstreamer')
+def mstreamer():
+    return render_template('mstreamer.html')
+
+@app.route('/list-videos')
+def list_videos():
+    video_extensions = {'.mp4', '.mkv', '.webm', '.mov', '.avi'}
+    videos = []
+    if os.path.exists(app.config['UPLOAD_FOLDER']):
+        for filename in os.listdir(app.config['UPLOAD_FOLDER']):
+            if any(filename.lower().endswith(ext) for ext in video_extensions):
+                path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                if os.path.isfile(path):
+                    videos.append({
+                        'name': filename,
+                        'size': os.path.getsize(path),
+                        'time': os.path.getmtime(path)
+                    })
+        videos.sort(key=lambda x: x['time'], reverse=True)
+    return jsonify(videos)
+
+@app.route('/stream-video/<path:filename>')
+def stream_video(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
 @app.route('/')
 def index():
     return render_template('index.html')

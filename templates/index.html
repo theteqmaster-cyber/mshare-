@@ -85,6 +85,7 @@
             letter-spacing: -0.02em;
             background: linear-gradient(to bottom, #fff, #94a3b8);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -446,6 +447,29 @@
             margin: 20px 0;
         }
 
+        .mstreamer-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 100px;
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            margin-top: 12px;
+        }
+
+        .mstreamer-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
         .pair-btn {
             position: fixed;
             bottom: 30px;
@@ -546,6 +570,10 @@
             <div class="pulsar"></div>
             <span>Connected to Laptop</span>
         </div>
+        <a href="/mstreamer" class="mstreamer-btn">
+            <i class="ph-bold ph-play-circle"></i>
+            Open mstreamer
+        </a>
     </header>
 
     <div class="container">

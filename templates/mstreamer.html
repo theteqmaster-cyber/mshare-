@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mstreamer - Local Netflix Experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.4);
+            --bg: #030712;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #6366f1;
+            --surface: rgba(255, 255, 255, 0.03);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.1) 0%, transparent 50%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(3, 7, 18, 0.5);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px var(--primary-glow);
+        }
+
+        .logo-icon i {
+            font-size: 20px;
+            color: white;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--surface);
+            border: 1px solid var(--card-border);
+            border-radius: 100px;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(-4px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 40px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .video-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .video-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .poster-area {
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .poster-area.loading::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transform: translateX(-100%);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            100% { transform: translateX(100%); }
+        }
+
+        .poster-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+        .poster-area img.show {
+            opacity: 1;
+        }
+
+        .poster-area i {
+            font-size: 3rem;
+            color: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .video-card:hover .poster-area i {
+            color: var(--primary);
+            transform: scale(1.2);
+        }
+
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-card:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-icon-circle {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .video-info {
+            padding: 20px;
+        }
+
+        .video-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .video-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Player Overlay */
+        .player-modal {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .player-header {
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+        }
+
+        .close-player {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .close-player:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .player-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+        }
+
+        video {
+            width: 100%;
+            max-height: 100vh;
+            outline: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+            opacity: 0.3;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .header { padding: 16px 20px; }
+            .container { padding: 0 20px; margin-top: 24px; }
+            .video-grid { grid-template-columns: 1fr; }
+            .player-header { padding: 16px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo-section">
+            <div class="logo-icon">
+                <i class="ph-fill ph-play"></i>
+            </div>
+            <h1>mstreamer</h1>
+        </div>
+        <a href="/" class="back-btn">
+            <i class="ph-bold ph-arrow-left"></i>
+            Back to mshare
+        </a>
+    </div>
+
+    <div class="container">
+        <h2 class="section-title">
+            <i class="ph-bold ph-film-strip"></i>
+            Your Movie Vault
+        </h2>
+
+        <div class="video-grid" id="videoGrid">
+            <!-- Videos will be injected here -->
+        </div>
+
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="ph-bold ph-video-camera-slash"></i>
+            <p>No videos found in your vault.</p>
+            <p style="font-size: 0.9rem; margin-top: 8px;">Upload MP4, MKV, or WEBM files to start streaming!</p>
+        </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div class="player-modal" id="playerModal">
+        <div class="player-header">
+            <button class="close-player" onclick="closePlayer()">
+                <i class="ph-bold ph-x"></i>
+            </button>
+            <div style="flex: 1">
+                <h3 id="playingTitle" style="font-size: 1.1rem; font-weight: 500;">Video Name</h3>
+            </div>
+        </div>
+        <div class="player-container">
+            <video id="mainPlayer" controls autoplay>
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+    <script>
+        const videoGrid = document.getElementById('videoGrid');
+        const emptyState = document.getElementById('emptyState');
+        const playerModal = document.getElementById('playerModal');
+        const mainPlayer = document.getElementById('mainPlayer');
+        const playingTitle = document.getElementById('playingTitle');
+
+        // IndexedDB Setup for persistent thumbnails
+        const DB_NAME = 'mstreamer_cache';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'thumbnails';
+        let db;
+
+        const initDB = () => {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = (e) => reject(e);
+            });
+        };
+
+        const getCachedThumb = (id) => {
+            return new Promise((resolve) => {
+                if (!db) return resolve(null);
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.get(id);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => resolve(null);
+            });
+        };
+
+        const cacheThumb = (id, dataUrl) => {
+            if (!db) return;
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            store.put(dataUrl, id);
+        };
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        async function extractThumbnail(videoUrl, filename) {
+            return new Promise((resolve) => {
+                const video = document.createElement('video');
+                video.src = videoUrl;
+                video.crossOrigin = 'anonymous';
+                video.muted = true;
+                video.preload = 'metadata';
+
+                video.onloadedmetadata = () => {
+                    // Seek to 5 seconds or 10% of duration
+                    video.currentTime = Math.min(5, video.duration * 0.1);
+                };
+
+                video.onseeked = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 480; // High quality preview
+                    canvas.height = (canvas.width / video.videoWidth) * video.videoHeight;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    // Cleanup
+                    video.src = "";
+                    video.load();
+                    
+                    resolve(dataUrl);
+                };
+
+                video.onerror = () => resolve(null);
+                
+                // Timeout after 10s
+                setTimeout(() => resolve(null), 10000);
+            });
+        }
+
+        async function processThumbnails(videos) {
+            for (const video of videos) {
+                const id = `thumb_${video.name}_${video.size}`;
+                const posterElement = document.getElementById(`poster-${video.name.replace(/[^a-z0-9]/gi, '_')}`);
+                
+                if (!posterElement) continue;
+
+                // 1. Check Cache
+                let thumb = await getCachedThumb(id);
+                
+                if (!thumb) {
+                    // 2. Extract
+                    thumb = await extractThumbnail(`/stream-video/${encodeURIComponent(video.name)}`, video.name);
+                    if (thumb) cacheThumb(id, thumb);
+                }
+
+                if (thumb) {
+                    const img = posterElement.querySelector('img');
+                    img.src = thumb;
+                    img.onload = () => {
+                        img.classList.add('show');
+                        posterElement.classList.remove('loading');
+                        posterElement.querySelector('i.ph-video-camera').style.display = 'none';
+                    };
+                } else {
+                    posterElement.classList.remove('loading');
+                }
+            }
+        }
+
+        async function loadVideos() {
+            try {
+                await initDB();
+                const response = await fetch('/list-videos');
+                const videos = await response.json();
+
+                if (videos.length === 0) {
+                    videoGrid.innerHTML = '';
+                    emptyState.style.display = 'block';
+                } else {
+                    emptyState.style.display = 'none';
+                    videoGrid.innerHTML = videos.map(video => {
+                        const safeId = video.name.replace(/[^a-z0-9]/gi, '_');
+                        return `
+                            <div class="video-card" onclick="playVideo('${encodeURIComponent(video.name)}')">
+                                <div class="poster-area loading" id="poster-${safeId}">
+                                    <i class="ph-fill ph-video-camera"></i>
+                                    <img>
+                                    <div class="play-overlay">
+                                        <div class="play-icon-circle">
+                                            <i class="ph-bold ph-play"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="video-info">
+                                    <span class="video-name" title="${video.name}">${video.name}</span>
+                                    <div class="video-meta">
+                                        <span><i class="ph-bold ph-database"></i> ${formatBytes(video.size)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    // Start background processing
+                    processThumbnails(videos);
+                }
+            } catch (err) {
+                console.error('Failed to load videos:', err);
+                videoGrid.innerHTML = '<p class="empty-state">Unable to load video vault.</p>';
+            }
+        }
+
+        function playVideo(name) {
+            const decodedName = decodeURIComponent(name);
+            playingTitle.textContent = decodedName;
+            mainPlayer.src = `/stream-video/${name}`;
+            playerModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden'; // Prevent scrolling
+            
+            // Try to set playback position from localStorage
+            const savedPos = localStorage.getItem(`pos_${decodedName}`);
+            if (savedPos) {
+                mainPlayer.currentTime = parseFloat(savedPos);
+            }
+        }
+
+        function closePlayer() {
+            // Save current position
+            if (mainPlayer.src) {
+                const name = playingTitle.textContent;
+                localStorage.setItem(`pos_${name}`, mainPlayer.currentTime);
+            }
+            
+            mainPlayer.pause();
+            mainPlayer.src = '';
+            playerModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Auto-save progress every 5 seconds while playing
+        setInterval(() => {
+            if (!mainPlayer.paused && mainPlayer.src) {
+                const name = playingTitle.textContent;
+                localStorage.setItem(`pos_${name}`, mainPlayer.currentTime);
+            }
+        }, 5000);
+
+        // Initial load
+        loadVideos();
+    </script>
+</body>
+</html>
