@@ -10,3 +10,8 @@ appimagetool
 test_file.txt
 *.deb
 *.AppImage
+
+data/db.json
+data/uploads/*
+!data/uploads/.gitkeep
+server.log
