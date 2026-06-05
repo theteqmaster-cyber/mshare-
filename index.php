@@ -9,8 +9,6 @@
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-    <div class="ambient-orb orb-1"></div>
-    <div class="ambient-orb orb-2"></div>
 
     <div class="container">
         <header class="glass-panel">
@@ -46,6 +44,9 @@
                         <button class="btn btn-secondary" onclick="app.leaveRoom()" style="margin-bottom: 1rem; padding: 0.5rem 1rem; font-size: 0.9rem;">
                             <i class="fa-solid fa-arrow-left"></i> Leave Room
                         </button>
+                        <button class="btn btn-secondary" onclick="app.cleanRoom()" style="margin-bottom: 1rem; margin-left: 0.5rem; padding: 0.5rem 1rem; font-size: 0.9rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">
+                            <i class="fa-solid fa-broom"></i> Clean Room
+                        </button>
                         <h2 id="current-room-name">Room Name</h2>
                     </div>
                 </div>
@@ -70,6 +71,11 @@
                         <h3 style="margin-bottom: 1rem;">Devices in Room</h3>
                         <div class="devices-list" id="devices-list">
                             <!-- Device items will be rendered here -->
+                        </div>
+                        
+                        <h3 style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1.1rem; color: var(--text-secondary);">Device History</h3>
+                        <div class="devices-list" id="device-log-list">
+                            <!-- Device log items will be rendered here -->
                         </div>
                     </div>
                 </div>

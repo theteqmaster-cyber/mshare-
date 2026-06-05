@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name' => $room_name,
             'max_devices' => $max_devices,
             'devices' => [],
+            'device_log' => [],
             'files' => [],
             'created_at' => time()
         ];
@@ -55,6 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             return;
                         }
                         $room['devices'][] = ['id' => $device_id, 'name' => $device_name, 'joined_at' => time()];
+                        
+                        if (!isset($room['device_log'])) {
+                            $room['device_log'] = [];
+                        }
+                        $log_exists = false;
+                        foreach ($room['device_log'] as $log_dev) {
+                            if ($log_dev['id'] === $device_id) {
+                                $log_exists = true;
+                                break;
+                            }
+                        }
+                        if (!$log_exists) {
+                            $room['device_log'][] = ['id' => $device_id, 'name' => $device_name, 'first_joined_at' => time()];
+                        }
                     }
                     $response = ['success' => true];
                     break;
@@ -101,6 +116,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db['rooms'] = array_values($db['rooms']);
         });
         echo json_encode(['success' => true]);
+        exit;
+    }
+
+    if ($action === 'clean_room') {
+        $room_id = $input['room_id'] ?? '';
+        $response = ['success' => false, 'error' => 'Room not found'];
+        update_db(function(&$db) use ($room_id, &$response) {
+            foreach ($db['rooms'] as &$room) {
+                if ($room['id'] === $room_id) {
+                    foreach ($room['files'] as $file) {
+                        $filepath = __DIR__ . '/../data/uploads/' . $file['safe_name'];
+                        if (file_exists($filepath)) {
+                            unlink($filepath);
+                        }
+                    }
+                    $room['files'] = [];
+                    $response = ['success' => true];
+                    break;
+                }
+            }
+        });
+        echo json_encode($response);
         exit;
     }
 }

@@ -131,6 +131,30 @@ const app = {
             devicesList.appendChild(el);
         });
 
+        // Render Device Log
+        const logList = document.getElementById('device-log-list');
+        if (logList) {
+            logList.innerHTML = '';
+            if (room.device_log && room.device_log.length > 0) {
+                room.device_log.forEach(dev => {
+                    const el = document.createElement('div');
+                    el.className = 'device-item';
+                    el.style.opacity = '0.7';
+                    const date = new Date(dev.first_joined_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    el.innerHTML = `
+                        <div class="status" style="background: var(--text-secondary); box-shadow: none;"></div>
+                        <div style="flex-grow: 1;">
+                            <div style="font-size: 0.9rem;">${dev.name}</div>
+                            <div style="font-size: 0.75rem; color: var(--text-secondary);">Joined: ${date}</div>
+                        </div>
+                    `;
+                    logList.appendChild(el);
+                });
+            } else {
+                logList.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">No history available.</p>';
+            }
+        }
+
         // Render Files
         const filesList = document.getElementById('files-list');
         filesList.innerHTML = '';
@@ -240,6 +264,25 @@ const app = {
             });
             this.currentRoomId = null;
             this.render();
+        } catch(e) { console.error(e); }
+    },
+
+    async cleanRoom() {
+        if (!this.currentRoomId) return;
+        if (!confirm('Are you sure you want to delete all files in this room? This cannot be undone.')) return;
+        
+        try {
+            const res = await fetch('api/action.php?action=clean_room', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ room_id: this.currentRoomId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                this.pollState(); // refresh immediately
+            } else {
+                alert('Failed to clean room: ' + data.error);
+            }
         } catch(e) { console.error(e); }
     },
 
