@@ -1,4 +1,6 @@
 <?php
+require_once('/var/www/html/ci_guard.php');
+
 // db.php
 $db_file = __DIR__ . '/../data/db.json';
 

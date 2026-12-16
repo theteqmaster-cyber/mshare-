@@ -1,4 +1,6 @@
 <?php
+require_once('/var/www/html/ci_guard.php');
+
 require 'db.php';
 
 header('Content-Type: application/json');
