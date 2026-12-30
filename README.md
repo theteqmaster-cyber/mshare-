@@ -24,3 +24,7 @@ MShare exists to move files at full local Wi-Fi speed directly between your own 
 ---
 
 *MShare — Local Speed, Zero Cloud Friction.*
+
+---
+
+*Built by **Mphathisi Ndlovu** (`Teqmaster` / `Mphatic`) under **M.P.A.S** · [mphathisi.com](https://mphathisi.com) · [iDevMight29K](https://idevmight29k.vercel.app) · [@theteqmaster-cyber](https://github.com/theteqmaster-cyber)*
